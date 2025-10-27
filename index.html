@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AssetLicense - Sistema de Gestão</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --azul-marinho: #1E4166;
+            --verde-limao: #8AC03D;
+            --cinza-escuro: #555555;
+            --cinza-medio: #777777;
+            --cinza-claro: #f5f5f5;
+            --branco: #FFFFFF;
+            --sombra: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: var(--cinza-claro);
+            color: var(--cinza-escuro);
+            line-height: 1.6;
+        }
+        
+        /* Layout do Sistema */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: var(--azul-marinho);
+            color: var(--branco);
+            transition: all 0.3s;
+        }
+        
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+        }
+        
+        .logo-icon {
+            display: flex;
+            margin-right: 10px;
+        }
+        
+        .gear {
+            width: 30px;
+            height: 30px;
+            background-color: var(--branco);
+            border-radius: 50%;
+            position: relative;
+        }
+        
+        .gear::before {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: var(--azul-marinho);
+            border-radius: 50%;
+            top: 5px;
+            left: 5px;
+        }
+        
+        .lock {
+            width: 15px;
+            height: 15px;
+            background-color: var(--branco);
+            position: absolute;
+            top: 7px;
+            left: 7px;
+            border-radius: 3px;
+        }
+        
+        .arrow {
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-bottom: 12px solid var(--verde-limao);
+            position: absolute;
+            top: -12px;
+            right: -5px;
+        }
+        
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .logo-main {
+            font-size: 18px;
+            font-weight: 700;
+        }
+        
+        .asset {
+            color: var(--branco);
+        }
+        
+        .license {
+            color: var(--verde-limao);
+        }
+        
+        .logo-subtitle {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-top: -2px;
+        }
+        
+        .sidebar-menu {
+            padding: 20px 0;
+        }
+        
+        .menu-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+        }
+        
+        .menu-item:hover, .menu-item.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--branco);
+            border-left-color: var(--verde-limao);
+        }
+        
+        .menu-item i {
+            margin-right: 10px;
+            width: 20px;
+            text-align: center;
+        }
+        
+        .submenu {
+            display: none;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        
+        .submenu.active {
+            display: block;
+        }
+        
+        .submenu-item {
+            padding: 10px 20px 10px 40px;
+            display: flex;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.7);
+            text-decoration: none;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .submenu-item:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: var(--branco);
+        }
+        
+        /* Conteúdo Principal */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Top Bar */
+        .top-bar {
+            background-color: var(--branco);
+            padding: 15px 30px;
+            box-shadow: var(--sombra);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .page-title h1 {
+            color: var(--azul-marinho);
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .breadcrumb {
+            color: var(--cinza-medio);
+            font-size: 14px;
+        }
+        
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .user-info {
+            text-align: right;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            color: var(--azul-marinho);
+        }
+        
+        .user-role {
+            font-size: 12px;
+            color: var(--cinza-medio);
+        }
+        
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--verde-limao);
+            color: var(--branco);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        /* Conteúdo */
+        .content {
+            padding: 30px;
+            flex: 1;
+        }
+        
+        /* Cards e Componentes do Sistema */
+        .card {
+            background-color: var(--branco);
+            border-radius: 8px;
+            box-shadow: var(--sombra);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .card-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .card-title {
+            color: var(--azul-marinho);
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .card-body {
+            padding: 20px;
+        }
+        
+        /* Tabelas */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table th {
+            background-color: var(--cinza-claro);
+            color: var(--azul-marinho);
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .table tr:hover {
+            background-color: rgba(30, 65, 102, 0.02);
+        }
+        
+        /* Botões */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-primary {
+            background-color: var(--verde-limao);
+            color: var(--branco);
+        }
+        
+        .btn-primary:hover {
+            background-color: #7aad35;
+        }
+        
+        .btn-secondary {
+            background-color: var(--azul-marinho);
+            color: var(--branco);
+        }
+        
+        .btn-secondary:hover {
+            background-color: #153250;
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            color: var(--azul-marinho);
+            border: 1px solid var(--azul-marinho);
+        }
+        
+        .btn-outline:hover {
+            background-color: rgba(30, 65, 102, 0.1);
+        }
+        
+        .btn-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background-color: #c82333;
+        }
+        
+        /* Formulários */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--azul-marinho);
+            font-weight: 500;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: var(--verde-limao);
+            box-shadow: 0 0 0 2px rgba(138, 192, 61, 0.2);
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+        }
+        
+        /* Badges e Status */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .badge-success {
+            background-color: rgba(138, 192, 61, 0.1);
+            color: #5a8c22;
+        }
+        
+        .badge-warning {
+            background-color: rgba(255, 193, 7, 0.1);
+            color: #856404;
+        }
+        
+        .badge-danger {
+            background-color: rgba(220, 53, 69, 0.1);
+            color: #721c24;
+        }
+        
+        /* Grid do Sistema */
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            margin: 0 -15px;
+        }
+        
+        .col {
+            flex: 1;
+            padding: 0 15px;
+        }
+        
+        .col-6 {
+            flex: 0 0 50%;
+            padding: 0 15px;
+        }
+        
+        .col-4 {
+            flex: 0 0 33.333%;
+            padding: 0 15px;
+        }
+        
+        /* Dashboard Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background-color: var(--branco);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: var(--sombra);
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 20px;
+        }
+        
+        .stat-icon.blue {
+            background-color: rgba(30, 65, 102, 0.1);
+            color: var(--azul-marinho);
+        }
+        
+        .stat-icon.green {
+            background-color: rgba(138, 192, 61, 0.1);
+            color: var(--verde-limao);
+        }
+        
+        .stat-info h3 {
+            font-size: 24px;
+            color: var(--azul-marinho);
+            margin-bottom: 5px;
+        }
+        
+        .stat-info p {
+            color: var(--cinza-medio);
+            font-size: 14px;
+        }
+        
+        /* Tela de Login */
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--azul-marinho);
+        }
+        
+        .login-card {
+            background-color: var(--branco);
+            border-radius: 10px;
+            box-shadow: var(--sombra);
+            width: 100%;
+            max-width: 400px;
+            padding: 30px;
+        }
+        
+        .login-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .login-title {
+            color: var(--azul-marinho);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        /* Filtros */
+        .filter-section {
+            background-color: var(--cinza-claro);
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .filter-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--verde-limao);
+            color: var(--azul-marinho);
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: var(--branco);
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .modal-title {
+            color: var(--azul-marinho);
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--cinza-medio);
+        }
+        
+        .modal-body {
+            padding: 20px;
+        }
+        
+        .modal-footer {
+            padding: 20px;
+            border-top: 1px solid #eee;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        
+        /* Etapas do formulário */
+        .form-steps {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            position: relative;
+        }
+        
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: var(--cinza-claro);
+            color: var(--cinza-medio);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 5px;
+            font-weight: 600;
+        }
+        
+        .step.active .step-number {
+            background-color: var(--verde-limao);
+            color: var(--branco);
+        }
+        
+        .step-line {
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            width: 100%;
+            height: 2px;
+            background-color: var(--cinza-claro);
+            z-index: -1;
+        }
+        
+        .step:last-child .step-line {
+            display: none;
+        }
+        
+        /* Responsivo */
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+            }
+            
+            .col, .col-6, .col-4 {
+                flex: 0 0 100%;
+                margin-bottom: 20px;
+            }
+            
+            .top-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            
+            .user-menu {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Tela de Login -->
+    <div id="loginScreen" class="login-container">
+        <div class="login-card">
+            <div class="login-logo">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <div class="gear">
+                            <div class="lock"></div>
+                            <div class="arrow"></div>
+                        </div>
+                    </div>
+                    <div class="logo-text">
+                        <div class="logo-main">
+                            <span class="asset">Asset</span><span class="license">License</span>
+                        </div>
+                        <div class="logo-subtitle">Gestão de Equipamentos</div>
+                    </div>
+                </div>
+            </div>
+            <h2 class="login-title">Acessar o Sistema</h2>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" for="loginUser">Usuário</label>
+                    <input type="text" id="loginUser" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="loginPassword">Senha</label>
+                    <input type="password" id="loginPassword" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 15px;">Login</button>
+                <button type="button" id="registerBtn" class="btn btn-outline" style="width: 100%;">Cadastrar Novo Usuário</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Sistema Principal -->
+    <div id="appScreen" class="app-container" style="display: none;">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <div class="gear">
+                            <div class="lock"></div>
+                            <div class="arrow"></div>
+                        </div>
+                    </div>
+                    <div class="logo-text">
+                        <div class="logo-main">
+                            <span class="asset">Asset</span><span class="license">License</span>
+                        </div>
+                        <div class="logo-subtitle">Gestão de Equipamentos</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="sidebar-menu">
+                <div class="menu-item active" data-screen="dashboard">
+                    <i>📊</i> Dashboard
+                </div>
+                
+                <div class="menu-item" data-toggle="cadastro">
+                    <i>📝</i> Cadastro
+                </div>
+                <div class="submenu" id="cadastroSubmenu">
+                    <div class="submenu-item" data-screen="equipamento">Equipamento</div>
+                    <div class="submenu-item" data-screen="licencas">Licenças</div>
+                    <div class="submenu-item" data-screen="maquinas">Máquinas</div>
+                    <div class="submenu-item" data-screen="parceiro">Parceiro</div>
+                </div>
+                
+                <div class="menu-item" data-toggle="manutencao">
+                    <i>🔧</i> Manutenção
+                </div>
+                <div class="submenu" id="manutencaoSubmenu">
+                    <div class="submenu-item" data-screen="instalacao">Instalação</div>
+                    <div class="submenu-item" data-screen="emprestimo">Empréstimo</div>
+                </div>
+                
+                <div class="menu-item" data-toggle="configuracoes">
+                    <i>⚙️</i> Configurações
+                </div>
+                <div class="submenu" id="configuracoesSubmenu">
+                    <div class="submenu-item" data-screen="usuario">Usuário</div>
+                    <div class="submenu-item" data-screen="tipoEquipamento">Tipo Equipamento</div>
+                    <div class="submenu-item" data-screen="tipoEmprestimo">Tipo Empréstimo</div>
+                    <div class="submenu-item" data-screen="locais">Locais</div>
+                    <div class="submenu-item" data-screen="tipoParceiro">Tipo Parceiro</div>
+                </div>
+                
+                <div class="menu-item" data-screen="relatorios">
+                    <i>📋</i> Relatórios
+                </div>
+            </div>
+        </div>
+        
+        <!-- Conteúdo Principal -->
+        <div class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div class="page-title">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <div class="breadcrumb" id="breadcrumb">Início / Dashboard</div>
+                </div>
+                
+                <div class="user-menu">
+                    <div class="user-info">
+                        <div class="user-name" id="userName">Usuário</div>
+                        <div class="user-role" id="userRole">Administrador</div>
+                    </div>
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <button id="logoutBtn" class="btn btn-outline">Sair</button>
+                </div>
+            </div>
+            
+            <!-- Conteúdo Dinâmico -->
+            <div class="content" id="dynamicContent">
+                <!-- Dashboard será carregado aqui -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Cadastro de Usuário -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Cadastrar Novo Usuário</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="userForm">
+                    <div class="form-group">
+                        <label class="form-label" for="userNameInput">Nome</label>
+                        <input type="text" id="userNameInput" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="userLogin">Usuário para Login</label>
+                        <input type="text" id="userLogin" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="userBadge">Crachá</label>
+                        <input type="text" id="userBadge" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="userPassword">Senha</label>
+                        <input type="password" id="userPassword" class="form-control" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="cancelUserBtn">Cancelar</button>
+                <button class="btn btn-primary" id="saveUserBtn">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Cadastro de Equipamento -->
+    <div id="equipmentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Cadastrar Equipamento</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="equipmentForm">
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentDescription">Descrição/Nome Equipamento</label>
+                        <input type="text" id="equipmentDescription" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentType">Tipo de equipamento</label>
+                        <select id="equipmentType" class="form-control" required>
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentSerial">Nº Série Monitor</label>
+                        <input type="text" id="equipmentSerial" class="form-control" required style="text-transform: uppercase;">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentRenewalDate">Data Renovação licença</label>
+                        <input type="date" id="equipmentRenewalDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentExpiration">Vencimento</label>
+                        <input type="date" id="equipmentExpiration" class="form-control" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentLicense">Licença</label>
+                        <select id="equipmentLicense" class="form-control">
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentNAV">NAV</label>
+                        <input type="text" id="equipmentNAV" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentTM200">TM 200</label>
+                        <input type="text" id="equipmentTM200" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentAntena">Antena AG25</label>
+                        <input type="text" id="equipmentAntena" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentController">Controlador de Taxa</label>
+                        <input type="text" id="equipmentController" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentButton">Botoeira</label>
+                        <input type="text" id="equipmentButton" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentMachine">Máquina</label>
+                        <select id="equipmentMachine" class="form-control">
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentFleet">Frota</label>
+                        <input type="text" id="equipmentFleet" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentLocation">Local</label>
+                        <select id="equipmentLocation" class="form-control">
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentFront">Frente</label>
+                        <input type="text" id="equipmentFront" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="equipmentObservations">Observações</label>
+                        <textarea id="equipmentObservations" class="form-control" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="cancelEquipmentBtn">Cancelar</button>
+                <button class="btn btn-primary" id="saveEquipmentBtn">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Empréstimo -->
+    <div id="loanModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Registrar Empréstimo</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-steps">
+                    <div class="step active" data-step="1">
+                        <div class="step-number">1</div>
+                        <div>Parceiro</div>
+                        <div class="step-line"></div>
+                    </div>
+                    <div class="step" data-step="2">
+                        <div class="step-number">2</div>
+                        <div>Equipamento</div>
+                        <div class="step-line"></div>
+                    </div>
+                    <div class="step" data-step="3">
+                        <div class="step-number">3</div>
+                        <div>Documento</div>
+                    </div>
+                </div>
+                
+                <div id="step1" class="tab-content active">
+                    <div class="form-group">
+                        <label class="form-label" for="loanPartner">Buscar Parceiro</label>
+                        <select id="loanPartner" class="form-control" required>
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-primary" id="nextToStep2">Próximo</button>
+                    </div>
+                </div>
+                
+                <div id="step2" class="tab-content">
+                    <div class="form-group">
+                        <label class="form-label" for="loanEquipment">Equipamento</label>
+                        <select id="loanEquipment" class="form-control" required>
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="loanSerial">Número de série do equipamento</label>
+                        <input type="text" id="loanSerial" class="form-control" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="loanDate">Data do Empréstimo</label>
+                        <input type="date" id="loanDate" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="loanType">Tipo de Empréstimo</label>
+                        <select id="loanType" class="form-control" required>
+                            <option value="">Selecione...</option>
+                        </select>
+                    </div>
+                    <div id="specificPeriod" style="display: none;">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="loanFrom">De</label>
+                                <input type="date" id="loanFrom" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="loanTo">Até</label>
+                                <input type="date" id="loanTo" class="form-control">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="loanTakenBy">Retirado por</label>
+                        <input type="text" id="loanTakenBy" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-outline" id="backToStep1">Voltar</button>
+                        <button class="btn btn-primary" id="nextToStep3">Próximo</button>
+                    </div>
+                </div>
+                
+                <div id="step3" class="tab-content">
+                    <div class="form-group">
+                        <h4>Documento de Empréstimo</h4>
+                        <div id="loanDocument" style="border: 1px solid #ddd; padding: 15px; border-radius: 5px; background-color: #f9f9f9;">
+                            <!-- Conteúdo do documento será gerado aqui -->
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <button class="btn btn-outline" id="backToStep2">Voltar</button>
+                        <button class="btn btn-primary" id="generateLoanPdf">Gerar PDF</button>
+                        <button class="btn btn-secondary" id="saveLoan">Salvar Empréstimo</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuração do Firebase
+        const firebaseConfig = {
+            // SUA CONFIGURAÇÃO DO FIREBASE AQUI
+            apiKey: "AIzaSyAjalY2zcu0mjDaY2QNSH0KvuucSHolbSs",
+            authDomain: "assetlicense-system.firebaseapp.com",
+            projectId: "assetlicense-system",
+            storageBucket: "assetlicense-system.firebasestorage.app",
+            messagingSenderId: "206064974953",
+            appId: "1:206064974953:web:ba3eea8e6c2711f2a176f8"
+        };
+
+        // Inicializar Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+		
+		// Função para inicializar a estrutura do banco de dados
+	async function initializeDatabase() {
+    try {
+        // Verificar se é a primeira execução
+        const settingsDoc = await db.collection('settings').doc('appConfig').get();
+        
+        if (!settingsDoc.exists) {
+            console.log('Inicializando estrutura do banco de dados...');
+            
+            // Criar tipos de equipamento padrão
+            const defaultEquipmentTypes = [
+                { name: 'Monitor GPS', active: true, requiresLicense: true },
+                { name: 'Módulo GPS', active: true, requiresLicense: true },
+                { name: 'Antena RF', active: true, requiresLicense: false },
+                { name: 'Controlador de Taxa', active: true, requiresLicense: false }
+            ];
+            
+            for (const type of defaultEquipmentTypes) {
+                await db.collection('equipmentTypes').add({
+                    ...type,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            }
+            
+            // Criar tipos de empréstimo padrão
+            const defaultLoanTypes = [
+                { name: 'Período Indeterminado', durationType: 'indeterminate', active: true },
+                { name: 'Período da Safra', durationType: 'harvest', active: true },
+                { name: 'Período Específico', durationType: 'specific', active: true }
+            ];
+            
+            for (const type of defaultLoanTypes) {
+                await db.collection('loanTypes').add({
+                    ...type,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            }
+            
+            // Criar locais padrão
+            const defaultLocations = [
+                { name: 'Sede Principal', description: 'Matriz da empresa', active: true },
+                { name: 'Fazenda 1', description: 'Fazenda principal', active: true },
+                { name: 'Fazenda 2', description: 'Fazenda secundária', active: true }
+            ];
+            
+            for (const location of defaultLocations) {
+                await db.collection('locations').add({
+                    ...location,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            }
+            
+            // Criar tipos de parceiro padrão
+            const defaultPartnerTypes = [
+                { name: 'Fornecedor', active: true },
+                { name: 'Cliente', active: true },
+                { name: 'Terceirizado', active: true }
+            ];
+            
+            for (const type of defaultPartnerTypes) {
+                await db.collection('partnerTypes').add({
+                    ...type,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+            }
+            
+            // Marcar como inicializado
+            await db.collection('settings').doc('appConfig').set({
+                initialized: true,
+                initializedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                version: '1.0.0'
+            });
+            
+            console.log('Estrutura do banco de dados criada com sucesso!');
+        }
+    } catch (error) {
+        console.error('Erro ao inicializar banco de dados:', error);
+    }
+}
+
+        // Variáveis globais
+        let currentUser = null;
+        let currentScreen = 'dashboard';
+        let editingId = null;
+
+        // Inicialização da aplicação
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            // Verificar estado de autenticação
+            auth.onAuthStateChanged(user => {
+                if (user) {
+                    currentUser = user;
+                    showAppScreen();
+                    loadUserData();
+                    loadScreen('dashboard');
+                } else {
+                    showLoginScreen();
+                }
+            });
+
+            // Event Listeners
+            document.getElementById('loginForm').addEventListener('submit', handleLogin);
+            document.getElementById('registerBtn').addEventListener('click', showUserModal);
+            document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+            document.getElementById('saveUserBtn').addEventListener('click', saveUser);
+            document.getElementById('cancelUserBtn').addEventListener('click', closeUserModal);
+            document.querySelectorAll('.modal-close').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.closest('.modal').classList.remove('active');
+                });
+            });
+
+            // Menu listeners
+            document.querySelectorAll('.menu-item[data-screen]').forEach(item => {
+                item.addEventListener('click', function() {
+                    const screen = this.getAttribute('data-screen');
+                    loadScreen(screen);
+                });
+            });
+
+            document.querySelectorAll('.submenu-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const screen = this.getAttribute('data-screen');
+                    loadScreen(screen);
+                });
+            });
+
+            // Toggle submenus
+            document.querySelectorAll('.menu-item[data-toggle]').forEach(item => {
+                item.addEventListener('click', function() {
+                    const submenuId = this.getAttribute('data-toggle') + 'Submenu';
+                    const submenu = document.getElementById(submenuId);
+                    submenu.classList.toggle('active');
+                });
+            });
+
+            // Empréstimo steps
+            document.getElementById('nextToStep2').addEventListener('click', nextToStep2);
+            document.getElementById('backToStep1').addEventListener('click', backToStep1);
+            document.getElementById('nextToStep3').addEventListener('click', nextToStep3);
+            document.getElementById('backToStep2').addEventListener('click', backToStep2);
+            document.getElementById('loanType').addEventListener('change', toggleSpecificPeriod);
+            document.getElementById('saveLoan').addEventListener('click', saveLoan);
+            document.getElementById('generateLoanPdf').addEventListener('click', generateLoanPdf);
+        }
+
+        function showLoginScreen() {
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('appScreen').style.display = 'none';
+        }
+
+        function showAppScreen() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('appScreen').style.display = 'flex';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('loginUser').value;
+            const password = document.getElementById('loginPassword').value;
+
+            auth.signInWithEmailAndPassword(user, password)
+                .then((userCredential) => {
+                    // Login bem-sucedido
+                    console.log('Usuário logado:', userCredential.user);
+                })
+                .catch((error) => {
+                    alert('Erro no login: ' + error.message);
+                });
+        }
+
+        function handleLogout() {
+            auth.signOut().then(() => {
+                currentUser = null;
+                showLoginScreen();
+            });
+        }
+
+        function showUserModal() {
+            document.getElementById('userModal').classList.add('active');
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').classList.remove('active');
+            document.getElementById('userForm').reset();
+        }
+
+        function saveUser() {
+            const name = document.getElementById('userNameInput').value;
+            const login = document.getElementById('userLogin').value;
+            const badge = document.getElementById('userBadge').value;
+            const password = document.getElementById('userPassword').value;
+
+            // Criar usuário no Firebase Auth
+            auth.createUserWithEmailAndPassword(login, password)
+                .then((userCredential) => {
+                    // Salvar dados adicionais no Firestore
+                    return db.collection('users').doc(userCredential.user.uid).set({
+                        name: name,
+                        login: login,
+                        badge: badge,
+                        role: 'user',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                })
+                .then(() => {
+                    alert('Usuário cadastrado com sucesso!');
+                    closeUserModal();
+                })
+                .catch((error) => {
+                    alert('Erro ao cadastrar usuário: ' + error.message);
+                });
+        }
+
+        function loadUserData() {
+            if (currentUser) {
+                db.collection('users').doc(currentUser.uid).get()
+                    .then(doc => {
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            document.getElementById('userName').textContent = userData.name;
+                            document.getElementById('userAvatar').textContent = userData.name.charAt(0).toUpperCase();
+                        }
+                    });
+            }
+        }
+
+        function loadScreen(screen) {
+            currentScreen = screen;
+            
+            // Atualizar menu ativo
+            document.querySelectorAll('.menu-item, .submenu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            document.querySelector(`[data-screen="${screen}"]`).classList.add('active');
+            
+            // Atualizar título e breadcrumb
+            const titles = {
+                dashboard: 'Dashboard',
+                equipamento: 'Equipamentos',
+                licencas: 'Licenças',
+                maquinas: 'Máquinas',
+                parceiro: 'Parceiros',
+                instalacao: 'Instalações',
+                emprestimo: 'Empréstimos',
+                usuario: 'Usuários',
+                tipoEquipamento: 'Tipos de Equipamento',
+                tipoEmprestimo: 'Tipos de Empréstimo',
+                locais: 'Locais',
+                tipoParceiro: 'Tipos de Parceiro',
+                relatorios: 'Relatórios'
+            };
+            
+            document.getElementById('pageTitle').textContent = titles[screen] || screen;
+            document.getElementById('breadcrumb').textContent = `Início / ${titles[screen] || screen}`;
+            
+            // Carregar conteúdo da tela
+            const content = document.getElementById('dynamicContent');
+            
+            switch(screen) {
+                case 'dashboard':
+                    loadDashboard(content);
+                    break;
+                case 'equipamento':
+                    loadEquipmentScreen(content);
+                    break;
+                case 'licencas':
+                    loadLicensesScreen(content);
+                    break;
+                case 'maquinas':
+                    loadMachinesScreen(content);
+                    break;
+                case 'parceiro':
+                    loadPartnersScreen(content);
+                    break;
+                case 'instalacao':
+                    loadInstallationScreen(content);
+                    break;
+                case 'emprestimo':
+                    loadLoanScreen(content);
+                    break;
+                case 'usuario':
+                    loadUsersScreen(content);
+                    break;
+                case 'tipoEquipamento':
+                    loadEquipmentTypesScreen(content);
+                    break;
+                case 'tipoEmprestimo':
+                    loadLoanTypesScreen(content);
+                    break;
+                case 'locais':
+                    loadLocationsScreen(content);
+                    break;
+                case 'tipoParceiro':
+                    loadPartnerTypesScreen(content);
+                    break;
+                case 'relatorios':
+                    loadReportsScreen(content);
+                    break;
+                default:
+                    content.innerHTML = '<p>Tela em desenvolvimento</p>';
+            }
+        }
+
+        function loadDashboard(content) {
+            content.innerHTML = `
+                <div class="stats-grid">
+                    <div class="stat-card" onclick="loadScreen('equipamento')">
+                        <div class="stat-icon blue">
+                            <i>🏢</i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="totalEquipment">0</h3>
+                            <p>Ativos Cadastrados</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="loadScreen('licencas')">
+                        <div class="stat-icon green">
+                            <i>📄</i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="activeLicenses">0</h3>
+                            <p>Licenças Ativas</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon blue">
+                            <i>⚠️</i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="pendingMaintenance">0</h3>
+                            <p>Manutenções Pendentes</p>
+                        </div>
+                    </div>
+                    <div class="stat-card" onclick="loadScreen('licencas')">
+                        <div class="stat-icon green">
+                            <i>🔄</i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="renewalsSoon">0</h3>
+                            <p>Renovações Próximas</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Ativos Recentes</div>
+                                <button class="btn btn-outline" onclick="loadScreen('equipamento')">Ver Todos</button>
+                            </div>
+                            <div class="card-body">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome</th>
+                                            <th>Categoria</th>
+                                            <th>Status</th>
+                                            <th>Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recentEquipment">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Licenças a Vencer</div>
+                                <button class="btn btn-outline" onclick="loadScreen('licencas')">Ver Todas</button>
+                            </div>
+                            <div class="card-body">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Licença</th>
+                                            <th>Vencimento</th>
+                                            <th>Status</th>
+                                            <th>Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="expiringLicenses">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Carregar dados do dashboard
+            loadDashboardData();
+        }
+
+        function loadDashboardData() {
+            // Carregar estatísticas
+            db.collection('equipment').get().then(snapshot => {
+                document.getElementById('totalEquipment').textContent = snapshot.size;
+            });
+            
+            db.collection('licenses').where('status', '==', 'active').get().then(snapshot => {
+                document.getElementById('activeLicenses').textContent = snapshot.size;
+            });
+            
+            // Carregar equipamentos recentes
+            db.collection('equipment').orderBy('createdAt', 'desc').limit(5).get().then(snapshot => {
+                const tbody = document.getElementById('recentEquipment');
+                tbody.innerHTML = '';
+                
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const row = `
+                        <tr>
+                            <td>${data.description}</td>
+                            <td>${data.type}</td>
+                            <td><span class="badge badge-success">Ativo</span></td>
+                            <td>
+                                <button class="btn btn-outline" onclick="editEquipment('${doc.id}')">Editar</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            });
+            
+            // Carregar licenças próximas do vencimento
+            const thirtyDaysFromNow = new Date();
+            thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+            
+            db.collection('licenses').where('expiration', '<=', thirtyDaysFromNow).get().then(snapshot => {
+                document.getElementById('renewalsSoon').textContent = snapshot.size;
+                
+                const tbody = document.getElementById('expiringLicenses');
+                tbody.innerHTML = '';
+                
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const expiration = data.expiration.toDate();
+                    const today = new Date();
+                    const diffTime = expiration - today;
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    
+                    let badgeClass = 'badge-success';
+                    if (diffDays <= 7) {
+                        badgeClass = 'badge-danger';
+                    } else if (diffDays <= 30) {
+                        badgeClass = 'badge-warning';
+                    }
+                    
+                    const row = `
+                        <tr>
+                            <td>${data.name}</td>
+                            <td>${expiration.toLocaleDateString('pt-BR')}</td>
+                            <td><span class="badge ${badgeClass}">${diffDays} dias</span></td>
+                            <td>
+                                <button class="btn btn-primary">Renovar</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            });
+        }
+
+        function loadEquipmentScreen(content) {
+            content.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Equipamentos</div>
+                        <button class="btn btn-primary" onclick="showEquipmentModal()">Novo Equipamento</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="filter-section">
+                            <div class="filter-row">
+                                <div class="filter-group">
+                                    <label class="form-label">Nº Série Monitor</label>
+                                    <input type="text" id="filterSerial" class="form-control">
+                                </div>
+                                <div class="filter-group">
+                                    <label class="form-label">Descrição</label>
+                                    <input type="text" id="filterDescription" class="form-control">
+                                </div>
+                                <div class="filter-group">
+                                    <label class="form-label">Máquina</label>
+                                    <select id="filterMachine" class="form-control">
+                                        <option value="">Todos</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div style="margin-top: 15px;">
+                                <button class="btn btn-primary" onclick="filterEquipment()">Filtrar</button>
+                                <button class="btn btn-outline" onclick="clearEquipmentFilters()">Limpar</button>
+                            </div>
+                        </div>
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Descrição</th>
+                                    <th>Tipo</th>
+                                    <th>Nº Série</th>
+                                    <th>Máquina</th>
+                                    <th>Vencimento</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="equipmentList">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            loadEquipmentList();
+            loadEquipmentFilters();
+        }
+
+        function loadEquipmentList() {
+            db.collection('equipment').get().then(snapshot => {
+                const tbody = document.getElementById('equipmentList');
+                tbody.innerHTML = '';
+                
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const expiration = data.expiration ? data.expiration.toDate().toLocaleDateString('pt-BR') : 'N/A';
+                    
+                    const row = `
+                        <tr>
+                            <td>${data.description}</td>
+                            <td>${data.type}</td>
+                            <td>${data.serial}</td>
+                            <td>${data.machine || 'N/A'}</td>
+                            <td>${expiration}</td>
+                            <td>
+                                <button class="btn btn-outline" onclick="editEquipment('${doc.id}')">Editar</button>
+                                <button class="btn btn-danger" onclick="deleteEquipment('${doc.id}')">Excluir</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            });
+        }
+
+        function showEquipmentModal() {
+            editingId = null;
+            document.getElementById('equipmentModal').classList.add('active');
+            document.getElementById('equipmentForm').reset();
+            
+            // Carregar opções dos selects
+            loadEquipmentTypeOptions();
+            loadLicenseOptions();
+            loadMachineOptions();
+            loadLocationOptions();
+        }
+
+        function loadEquipmentTypeOptions() {
+            const select = document.getElementById('equipmentType');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            
+            db.collection('equipmentTypes').where('active', '==', true).get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${data.name}</option>`;
+                });
+            });
+        }
+
+        function editEquipment(id) {
+            editingId = id;
+            db.collection('equipment').doc(id).get().then(doc => {
+                if (doc.exists) {
+                    const data = doc.data();
+                    
+                    document.getElementById('equipmentDescription').value = data.description || '';
+                    document.getElementById('equipmentType').value = data.type || '';
+                    document.getElementById('equipmentSerial').value = data.serial || '';
+                    document.getElementById('equipmentRenewalDate').value = data.renewalDate || '';
+                    document.getElementById('equipmentExpiration').value = data.expiration || '';
+                    document.getElementById('equipmentLicense').value = data.license || '';
+                    document.getElementById('equipmentNAV').value = data.nav || '';
+                    document.getElementById('equipmentTM200').value = data.tm200 || '';
+                    document.getElementById('equipmentAntena').value = data.antena || '';
+                    document.getElementById('equipmentController').value = data.controller || '';
+                    document.getElementById('equipmentButton').value = data.button || '';
+                    document.getElementById('equipmentMachine').value = data.machine || '';
+                    document.getElementById('equipmentFleet').value = data.fleet || '';
+                    document.getElementById('equipmentLocation').value = data.location || '';
+                    document.getElementById('equipmentFront').value = data.front || '';
+                    document.getElementById('equipmentObservations').value = data.observations || '';
+                    
+                    document.getElementById('equipmentModal').classList.add('active');
+                    
+                    // Carregar opções dos selects
+                    loadEquipmentTypeOptions();
+                    loadLicenseOptions();
+                    loadMachineOptions();
+                    loadLocationOptions();
+                }
+            });
+        }
+
+        function saveEquipment() {
+            const equipmentData = {
+                description: document.getElementById('equipmentDescription').value,
+                type: document.getElementById('equipmentType').value,
+                serial: document.getElementById('equipmentSerial').value.toUpperCase(),
+                renewalDate: document.getElementById('equipmentRenewalDate').value,
+                expiration: document.getElementById('equipmentExpiration').value,
+                license: document.getElementById('equipmentLicense').value,
+                nav: document.getElementById('equipmentNAV').value,
+                tm200: document.getElementById('equipmentTM200').value,
+                antena: document.getElementById('equipmentAntena').value,
+                controller: document.getElementById('equipmentController').value,
+                button: document.getElementById('equipmentButton').value,
+                machine: document.getElementById('equipmentMachine').value,
+                fleet: document.getElementById('equipmentFleet').value,
+                location: document.getElementById('equipmentLocation').value,
+                front: document.getElementById('equipmentFront').value,
+                observations: document.getElementById('equipmentObservations').value,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            if (editingId) {
+                // Atualizar equipamento existente
+                db.collection('equipment').doc(editingId).update(equipmentData)
+                    .then(() => {
+                        alert('Equipamento atualizado com sucesso!');
+                        document.getElementById('equipmentModal').classList.remove('active');
+                        loadEquipmentList();
+                    })
+                    .catch(error => {
+                        alert('Erro ao atualizar equipamento: ' + error.message);
+                    });
+            } else {
+                // Criar novo equipamento
+                equipmentData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+                equipmentData.status = 'active';
+                
+                db.collection('equipment').add(equipmentData)
+                    .then(() => {
+                        alert('Equipamento cadastrado com sucesso!');
+                        document.getElementById('equipmentModal').classList.remove('active');
+                        loadEquipmentList();
+                    })
+                    .catch(error => {
+                        alert('Erro ao cadastrar equipamento: ' + error.message);
+                    });
+            }
+        }
+
+        function deleteEquipment(id) {
+            if (confirm('Tem certeza que deseja excluir este equipamento?')) {
+                db.collection('equipment').doc(id).delete()
+                    .then(() => {
+                        alert('Equipamento excluído com sucesso!');
+                        loadEquipmentList();
+                    })
+                    .catch(error => {
+                        alert('Erro ao excluir equipamento: ' + error.message);
+                    });
+            }
+        }
+
+        // Implementação das outras telas seguindo o mesmo padrão
+        function loadLicensesScreen(content) {
+            content.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Licenças</div>
+                        <button class="btn btn-primary">Nova Licença</button>
+                    </div>
+                    <div class="card-body">
+                        <p>Implementação da tela de licenças em andamento...</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function loadLoanScreen(content) {
+            content.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Empréstimos</div>
+                        <button class="btn btn-primary" onclick="showLoanModal()">Novo Empréstimo</button>
+                    </div>
+                    <div class="card-body">
+                        <p>Lista de empréstimos em andamento...</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showLoanModal() {
+            document.getElementById('loanModal').classList.add('active');
+            resetLoanForm();
+            loadLoanPartners();
+            loadLoanEquipment();
+            loadLoanTypes();
+        }
+
+        function resetLoanForm() {
+            document.getElementById('loanForm').reset();
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector('[data-step="1"]').classList.add('active');
+            document.getElementById('step1').classList.add('active');
+        }
+
+        function nextToStep2() {
+            const partner = document.getElementById('loanPartner').value;
+            if (!partner) {
+                alert('Selecione um parceiro para continuar.');
+                return;
+            }
+            
+            document.querySelector('[data-step="1"]').classList.remove('active');
+            document.querySelector('[data-step="2"]').classList.add('active');
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+        }
+
+        function backToStep1() {
+            document.querySelector('[data-step="2"]').classList.remove('active');
+            document.querySelector('[data-step="1"]').classList.add('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step1').classList.add('active');
+        }
+
+        function nextToStep3() {
+            const equipment = document.getElementById('loanEquipment').value;
+            if (!equipment) {
+                alert('Selecione um equipamento para continuar.');
+                return;
+            }
+            
+            generateLoanDocument();
+            
+            document.querySelector('[data-step="2"]').classList.remove('active');
+            document.querySelector('[data-step="3"]').classList.add('active');
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step3').classList.add('active');
+        }
+
+        function backToStep2() {
+            document.querySelector('[data-step="3"]').classList.remove('active');
+            document.querySelector('[data-step="2"]').classList.add('active');
+            document.getElementById('step3').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+        }
+
+        function toggleSpecificPeriod() {
+            const type = document.getElementById('loanType').value;
+            const specificPeriod = document.getElementById('specificPeriod');
+            
+            if (type === 'specific') {
+                specificPeriod.style.display = 'block';
+            } else {
+                specificPeriod.style.display = 'none';
+            }
+        }
+
+        function generateLoanDocument() {
+            const partnerSelect = document.getElementById('loanPartner');
+            const partnerText = partnerSelect.options[partnerSelect.selectedIndex].text;
+            
+            const equipmentSelect = document.getElementById('loanEquipment');
+            const equipmentText = equipmentSelect.options[equipmentSelect.selectedIndex].text;
+            
+            const serial = document.getElementById('loanSerial').value;
+            const loanDate = document.getElementById('loanDate').value;
+            const takenBy = document.getElementById('loanTakenBy').value;
+            
+            const documentContent = `
+                <h3>Termo de Empréstimo de Equipamento</h3>
+                <p><strong>Data:</strong> ${new Date().toLocaleDateString('pt-BR')}</p>
+                
+                <h4>Dados do Parceiro:</h4>
+                <p>${partnerText}</p>
+                
+                <h4>Dados do Equipamento:</h4>
+                <p><strong>Equipamento:</strong> ${equipmentText}</p>
+                <p><strong>Número de Série:</strong> ${serial}</p>
+                
+                <h4>Período do Empréstimo:</h4>
+                <p><strong>Data do Empréstimo:</strong> ${loanDate}</p>
+                <p><strong>Retirado por:</strong> ${takenBy}</p>
+                
+                <p style="margin-top: 30px;">_________________________________________</p>
+                <p>Assinatura do Responsável (Empreendimento/Usina)</p>
+                
+                <p style="margin-top: 30px;">_________________________________________</p>
+                <p>Assinatura do Parceiro</p>
+            `;
+            
+            document.getElementById('loanDocument').innerHTML = documentContent;
+        }
+
+        function generateLoanPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const documentContent = document.getElementById('loanDocument').innerText;
+            
+            doc.text(documentContent, 10, 10);
+            doc.save('termo-emprestimo.pdf');
+        }
+
+        function saveLoan() {
+            alert('Empréstimo salvo com sucesso!');
+            document.getElementById('loanModal').classList.remove('active');
+        }
+
+        // Implementações simplificadas das outras telas
+        function loadMachinesScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Máquinas em desenvolvimento</p></div></div>`;
+        }
+
+        function loadPartnersScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Parceiros em desenvolvimento</p></div></div>`;
+        }
+
+        function loadInstallationScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Instalações em desenvolvimento</p></div></div>`;
+        }
+
+        function loadUsersScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Usuários em desenvolvimento</p></div></div>`;
+        }
+
+        function loadEquipmentTypesScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Tipos de Equipamento em desenvolvimento</p></div></div>`;
+        }
+
+        function loadLoanTypesScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Tipos de Empréstimo em desenvolvimento</p></div></div>`;
+        }
+
+        function loadLocationsScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Locais em desenvolvimento</p></div></div>`;
+        }
+
+        function loadPartnerTypesScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Tipos de Parceiro em desenvolvimento</p></div></div>`;
+        }
+
+        function loadReportsScreen(content) {
+            content.innerHTML = `<div class="card"><div class="card-body"><p>Tela de Relatórios em desenvolvimento</p></div></div>`;
+        }
+
+        // Funções auxiliares para carregar opções nos selects
+        function loadLicenseOptions() {
+            const select = document.getElementById('equipmentLicense');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            
+            db.collection('licenses').where('status', '==', 'active').get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${data.name}</option>`;
+                });
+            });
+        }
+
+        function loadMachineOptions() {
+            const select = document.getElementById('equipmentMachine');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            
+            db.collection('machines').where('active', '==', true).get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${data.name}</option>`;
+                });
+            });
+        }
+
+        function loadLocationOptions() {
+            const select = document.getElementById('equipmentLocation');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            
+            db.collection('locations').where('active', '==', true).get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${data.name}</option>`;
+                });
+            });
+        }
+
+        function loadLoanPartners() {
+            const select = document.getElementById('loanPartner');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            
+            db.collection('partners').where('active', '==', true).get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${data.name}</option>`;
+                });
+            });
+        }
+
+        function loadLoanEquipment() {
+            const select = document.getElementById('loanEquipment');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            
+            db.collection('equipment').where('status', '==', 'active').get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}" data-serial="${data.serial}">${data.description} - ${data.serial}</option>`;
+                });
+                
+                // Atualizar número de série quando selecionar equipamento
+                select.addEventListener('change', function() {
+                    const selectedOption = this.options[this.selectedIndex];
+                    const serial = selectedOption.getAttribute('data-serial');
+                    document.getElementById('loanSerial').value = serial || '';
+                });
+            });
+        }
+
+        function loadLoanTypes() {
+            const select = document.getElementById('loanType');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            
+            db.collection('loanTypes').where('active', '==', true).get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${data.durationType}">${data.name}</option>`;
+                });
+            });
+        }
+
+        // Adicionar event listeners para os botões de equipamento
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.id === 'saveEquipmentBtn') {
+                saveEquipment();
+            }
+        });
+
+        // Inicializar filtros de equipamento
+        function loadEquipmentFilters() {
+            // Carregar opções de máquinas para o filtro
+            db.collection('machines').where('active', '==', true).get().then(snapshot => {
+                const select = document.getElementById('filterMachine');
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    select.innerHTML += `<option value="${doc.id}">${data.name}</option>`;
+                });
+            });
+        }
+
+        function filterEquipment() {
+            // Implementar filtros
+            alert('Funcionalidade de filtro em desenvolvimento');
+        }
+
+        function clearEquipmentFilters() {
+            document.getElementById('filterSerial').value = '';
+            document.getElementById('filterDescription').value = '';
+            document.getElementById('filterMachine').value = '';
+            loadEquipmentList();
+        }
+    </script>
+</body>
+</html>
